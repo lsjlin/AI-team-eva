@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}人员管理 - AI应用能力评价系统{% endblock %}
+{% block content %}
+<h2>人员管理</h2>
+
+<div class="card">
+  <div class="card-title">添加员工</div>
+  <form method="POST" action="{{ url_for('setup_add') }}" class="form-inline">
+    <div class="form-group">
+      <label class="form-label">姓名</label>
+      <input class="form-input" name="name" placeholder="员工姓名" required>
+    </div>
+    <div class="form-group">
+      <label class="form-label">账号</label>
+      <input class="form-input" name="username" placeholder="登录账号" required>
+    </div>
+    <div class="form-group">
+      <label class="form-label">岗位</label>
+      <select class="form-select" name="role">
+        <option value="backend">后端开发岗</option>
+        <option value="frontend">前端开发岗</option>
+        <option value="product">产品岗</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">初始密码</label>
+      <input class="form-input" name="password" placeholder="默认123456" value="123456">
+    </div>
+    <button class="btn btn-primary" type="submit">添加</button>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-title">人员列表</div>
+  {% if users %}
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>姓名</th>
+        <th>账号</th>
+        <th>岗位</th>
+        <th>身份</th>
+        <th>自评状态</th>
+        <th>主管评分</th>
+        <th>操作</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for u in users %}
+      {% set self_evs = {} %}
+      {% set mgr_evs = {} %}
+      <tr>
+        <td><strong>{{ u.name }}</strong></td>
+        <td>{{ u.username }}</td>
+        <td><span class="role-badge" style="background:{{ role_color[u.role] }}15;color:{{ role_color[u.role] }}">{{ role_map[u.role] }}</span></td>
+        <td>{% if u.is_manager %}<span class="role-badge" style="background:#f0fdf4;color:#16a34a">主管</span>{% else %}员工{% endif %}</td>
+        <td><span class="status-badge">--</span></td>
+        <td><span class="status-badge">--</span></td>
+        <td>
+          {% if not u.is_manager %}
+          <form method="POST" action="{{ url_for('setup_delete', user_id=u.id) }}" style="display:inline">
+            <button class="btn btn-secondary btn-sm" type="submit" onclick="return confirm('确认删除？')">删除</button>
+          </form>
+          <button class="btn btn-secondary btn-sm" type="button" onclick="showReset({{ u.id }}, '{{ u.name }}')">重置密码</button>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty-text">暂无人员，请先添加员工</p>
+  {% endif %}
+</div>
+
+<!-- Reset password modal -->
+<div class="modal-overlay" id="reset-modal">
+  <div class="modal">
+    <h3>重置密码 - <span id="reset-name"></span></h3>
+    <form method="POST" id="reset-form">
+      <div class="form-group">
+        <label class="form-label">新密码</label>
+        <input class="form-input" name="new_password" value="123456" id="reset-pwd">
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-primary" type="submit">确认重置</button>
+        <button class="btn btn-secondary" type="button" onclick="closeReset()">取消</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function showReset(uid, name) {
+  document.getElementById('reset-name').textContent = name;
+  document.getElementById('reset-form').action = '/setup/reset_pwd/' + uid;
+  document.getElementById('reset-modal').classList.add('open');
+}
+function closeReset() {
+  document.getElementById('reset-modal').classList.remove('open');
+}
+</script>
+{% endblock %}

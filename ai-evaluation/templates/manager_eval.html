@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}主管评分 - AI应用能力评价系统{% endblock %}
+{% block content %}
+<h2>主管评分</h2>
+
+<div class="card">
+  <div class="form-group">
+    <label class="form-label">选择员工</label>
+    <select class="form-select" id="target-user" onchange="location.href='/manager_eval?user_id='+this.value">
+      <option value="">-- 选择员工 --</option>
+      {% for u in users %}
+      <option value="{{ u.id }}" {% if target and target.id == u.id %}selected{% endif %}>{{ u.name }}（{{ role_map[u.role] }}）</option>
+      {% endfor %}
+    </select>
+  </div>
+</div>
+
+{% if target %}
+<!-- Self-eval overview -->
+<div class="card" style="background:var(--gray-50);border:1px solid var(--gray-200)">
+  <div class="card-title">员工自评概览 · {{ target.name }}</div>
+  <div class="overview-stats">
+    <span>自评总分：<strong>{{ self_totals.total }}</strong>分</span>
+    <span class="level-badge {{ self_level.cls }}">{{ self_level.label }}</span>
+    <span style="color:var(--gray-400)">通用 {{ self_totals.common }}分 / 专项 {{ self_totals.role }}分</span>
+  </div>
+</div>
+
+<!-- Common dimensions -->
+<div class="card">
+  <div class="card-title">通用基础维度（40分）</div>
+  {% for c in criteria.common %}
+  <div class="eval-dimension">
+    <div class="score-row">
+      <span class="score-label">{{ c.name }} <span class="weight">{{ c.weight }}</span></span>
+      <input type="range" class="score-slider" min="0" max="{{ c.max }}"
+             value="{{ manager_evaluations.get(c.id, {}).get('score', 0) }}"
+             data-dim="{{ c.id }}" data-type="manager" data-user="{{ target.id }}"
+             oninput="onSliderChange(this)">
+      <span class="score-value" id="sv-manager-{{ c.id }}">{{ manager_evaluations.get(c.id, {}).get('score', 0) }}</span>
+    </div>
+    <div class="diff-row">
+      <span class="diff-label">自评 → 主管</span>
+      <span class="diff-self">{{ self_evaluations.get(c.id, {}).get('score', 0) }}分</span>
+      <span style="margin:0 4px">→</span>
+      <span class="diff-mgr" id="diff-mgr-{{ c.id }}">{{ manager_evaluations.get(c.id, {}).get('score', 0) }}分</span>
+    </div>
+    <div class="criteria-box">
+      <div class="criteria-toggle" onclick="toggleCriteria(this)">评分标准 ▼</div>
+      <div class="criteria-body">
+        {% for l in c.levels %}
+        <div class="criteria-item"><strong>{{ l.label }}</strong> <span class="range">{{ l.range }}</span>：{{ l.desc }}</div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="form-group" style="margin-top:8px">
+      <label class="form-label">主管评语</label>
+      <textarea class="self-eval" data-dim="{{ c.id }}" data-type="manager-comment">{{ manager_evaluations.get(c.id, {}).get('comment', '') }}</textarea>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Role-specific dimensions -->
+<div class="card">
+  <div class="card-title">{{ role_map[target.role] }}专项维度（60分）</div>
+  {% for c in role_criteria %}
+  <div class="eval-dimension">
+    <div class="score-row">
+      <span class="score-label">{{ c.name }} <span class="weight">{{ c.weight }}</span></span>
+      <input type="range" class="score-slider" min="0" max="{{ c.max }}"
+             value="{{ manager_evaluations.get(c.id, {}).get('score', 0) }}"
+             data-dim="{{ c.id }}" data-type="manager" data-user="{{ target.id }}"
+             oninput="onSliderChange(this)">
+      <span class="score-value" id="sv-manager-{{ c.id }}">{{ manager_evaluations.get(c.id, {}).get('score', 0) }}</span>
+    </div>
+    <div class="diff-row">
+      <span class="diff-label">自评 → 主管</span>
+      <span class="diff-self">{{ self_evaluations.get(c.id, {}).get('score', 0) }}分</span>
+      <span style="margin:0 4px">→</span>
+      <span class="diff-mgr" id="diff-mgr-{{ c.id }}">{{ manager_evaluations.get(c.id, {}).get('score', 0) }}分</span>
+    </div>
+    <div class="criteria-box">
+      <div class="criteria-toggle" onclick="toggleCriteria(this)">评分标准 ▼</div>
+      <div class="criteria-body">
+        {% for l in c.levels %}
+        <div class="criteria-item"><strong>{{ l.label }}</strong> <span class="range">{{ l.range }}</span>：{{ l.desc }}</div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="form-group" style="margin-top:8px">
+      <label class="form-label">主管评语</label>
+      <textarea class="self-eval" data-dim="{{ c.id }}" data-type="manager-comment">{{ manager_evaluations.get(c.id, {}).get('comment', '') }}</textarea>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Summary -->
+<div class="summary">
+  <div class="summary-grid">
+    <div class="summary-item"><div class="s-label">通用维度</div><div class="s-value {{ level.cls }}" id="mgr-common">{{ totals.common }}</div></div>
+    <div class="summary-item"><div class="s-label">岗位专项</div><div class="s-value {{ level.cls }}" id="mgr-role">{{ totals.role }}</div></div>
+    <div class="summary-item"><div class="s-label">主管总分</div><div class="s-value {{ level.cls }}" id="mgr-total">{{ totals.total }}</div></div>
+    <div class="summary-item"><div class="s-label">评价等级</div><div id="mgr-level"><span class="level-badge {{ level.cls }}">{{ level.label }}</span></div></div>
+  </div>
+</div>
+
+<div class="btn-group">
+  <button class="btn btn-primary" onclick="saveEvaluation('manager', {{ target.id }})">保存评分</button>
+  <a href="{{ url_for('report') }}" class="btn btn-secondary">查看报告</a>
+</div>
+{% endif %}
+{% endblock %}

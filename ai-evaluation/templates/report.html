@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}评价报告 - AI应用能力评价系统{% endblock %}
+{% block content %}
+<h2>评价报告</h2>
+
+<div class="btn-group" style="margin-bottom:16px">
+  <button class="btn btn-secondary" onclick="window.print()">打印报告</button>
+  <select class="form-select" id="filter-role" onchange="filterReport()" style="width:auto">
+    <option value="">全部岗位</option>
+    <option value="backend">后端开发岗</option>
+    <option value="frontend">前端开发岗</option>
+    <option value="product">产品岗</option>
+  </select>
+  <select class="form-select" id="filter-level" onchange="filterReport()" style="width:auto">
+    <option value="">全部等级</option>
+    <option value="excellent">优秀(>=90)</option>
+    <option value="good">良好(>=75)</option>
+    <option value="pass">合格(>=60)</option>
+    <option value="fail">待改进(<60)</option>
+  </select>
+  <select class="form-select" id="sort-by" onchange="filterReport()" style="width:auto">
+    <option value="total_desc">总分降序</option>
+    <option value="total_asc">总分升序</option>
+    <option value="common_desc">通用维度降序</option>
+    <option value="role_desc">岗位专项降序</option>
+  </select>
+</div>
+
+{% for rd in report_data %}
+<div class="card report-card" data-role="{{ rd.user.role }}" data-level="{{ rd.mgr_level.cls }}" data-total="{{ rd.mgr_totals.total }}" data-common="{{ rd.mgr_totals.common }}" data-role-score="{{ rd.mgr_totals.role }}">
+  <div class="card-title">
+    <strong>{{ rd.user.name }}</strong>
+    <span class="role-badge" style="background:{{ role_color[rd.user.role] }}15;color:{{ role_color[rd.user.role] }}">{{ role_map[rd.user.role] }}</span>
+    <span class="level-badge {{ rd.mgr_level.cls }}">{{ rd.mgr_level.label }}（{{ rd.mgr_totals.total }}分）</span>
+  </div>
+
+  <table class="data-table report-table">
+    <thead>
+      <tr>
+        <th>评价维度</th>
+        <th>满分</th>
+        <th>自评</th>
+        <th>主管</th>
+        <th>差异</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% set all_criteria = criteria.common + rd.role_criteria %}
+    {% for c in all_criteria %}
+      {% set sv = rd.self_evals.get(c.id, {}).get('score', 0) %}
+      {% set mv = rd.mgr_evals.get(c.id, {}).get('score', 0) %}
+      {% set diff = mv - sv %}
+      <tr>
+        <td>{{ c.name }}</td>
+        <td>{{ c.max }}</td>
+        <td>{{ sv }}</td>
+        <td class="mgr-score">{{ mv }}</td>
+        <td class="diff-score {% if diff > 0 %}diff-pos{% elif diff < 0 %}diff-neg{% else %}diff-zero{% endif %}">
+          {% if diff > 0 %}+{{ diff }}{% elif diff == 0 %}—{% else %}{{ diff }}{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+      <tr class="total-row">
+        <td>合计</td>
+        <td>100</td>
+        <td>{{ rd.self_totals.total }}</td>
+        <td class="mgr-score">{{ rd.mgr_totals.total }}</td>
+        <td class="diff-score {% if rd.mgr_totals.total - rd.self_totals.total > 0 %}diff-pos{% elif rd.mgr_totals.total - rd.self_totals.total < 0 %}diff-neg{% else %}diff-zero{% endif %}">
+          {% if rd.mgr_totals.total - rd.self_totals.total > 0 %}+{{ rd.mgr_totals.total - rd.self_totals.total }}{% elif rd.mgr_totals.total == rd.self_totals.total %}—{% else %}{{ rd.mgr_totals.total - rd.self_totals.total }}{% endif %}
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="eval-comment-section">
+    {% set all_c2 = criteria.common + rd.role_criteria %}
+    {% for c in all_c2 %}
+      {% set sc = rd.self_evals.get(c.id, {}).get('comment', '') %}
+      {% set mc = rd.mgr_evals.get(c.id, {}).get('comment', '') %}
+      {% if sc or mc %}
+      <div class="comment-row">
+        <strong>{{ c.name }}：</strong>
+        {% if sc %}<span class="comment-self">自评：{{ sc }}</span>{% endif %}
+        {% if mc %}<span class="comment-mgr">主管：{{ mc }}</span>{% endif %}
+      </div>
+      {% endif %}
+    {% endfor %}
+  </div>
+</div>
+{% endfor %}
+
+<!-- Ranking -->
+<div class="card">
+  <div class="card-title">主管评分排名</div>
+  <table class="data-table">
+    <thead>
+      <tr><th>排名</th><th>姓名</th><th>岗位</th><th>总分</th><th>等级</th></tr>
+    </thead>
+    <tbody>
+    {% for rd in report_data %}
+      <tr>
+        <td class="rank-num">{{ loop.index }}</td>
+        <td>{{ rd.user.name }}</td>
+        <td><span class="role-badge" style="background:{{ role_color[rd.user.role] }}15;color:{{ role_color[rd.user.role] }}">{{ role_map[rd.user.role] }}</span></td>
+        <td class="mgr-score">{{ rd.mgr_totals.total }}</td>
+        <td><span class="level-badge {{ rd.mgr_level.cls }}">{{ rd.mgr_level.label }}</span></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function filterReport() {
+  const role = document.getElementById('filter-role').value;
+  const level = document.getElementById('filter-level').value;
+  const sort = document.getElementById('sort-by').value;
+
+  let cards = Array.from(document.querySelectorAll('.report-card'));
+
+  // Filter
+  cards.forEach(c => {
+    const showRole = !role || c.dataset.role === role;
+    const showLevel = !level || c.dataset.level === level;
+    c.style.display = (showRole && showLevel) ? '' : 'none';
+  });
+
+  // Sort visible cards
+  const visible = cards.filter(c => c.style.display !== 'none');
+  visible.sort((a, b) => {
+    switch(sort) {
+      case 'total_desc': return parseInt(b.dataset.total) - parseInt(a.dataset.total);
+      case 'total_asc': return parseInt(a.dataset.total) - parseInt(b.dataset.total);
+      case 'common_desc': return parseInt(b.dataset.common) - parseInt(a.dataset.common);
+      case 'role_desc': return parseInt(b.dataset.roleScore) - parseInt(a.dataset.roleScore);
+      default: return 0;
+    }
+  });
+
+  const container = visible[0]?.parentElement;
+  if (container) {
+    visible.forEach(c => container.appendChild(c));
+  }
+}
+</script>
+{% endblock %}

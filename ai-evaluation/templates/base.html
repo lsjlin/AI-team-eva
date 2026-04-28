@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}AI应用能力评价系统{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="app">
+  {% if session.user_id %}
+  <nav class="navbar">
+    <span class="nav-brand">AI应用能力评价系统</span>
+    <div class="nav-links">
+      {% if session.is_manager %}
+      <a href="{{ url_for('setup') }}" class="nav-link {% if request.path == '/setup' %}active{% endif %}">人员管理</a>
+      <a href="{{ url_for('manager_eval') }}" class="nav-link {% if request.path == '/manager_eval' %}active{% endif %}">主管评分</a>
+      <a href="{{ url_for('report') }}" class="nav-link {% if request.path == '/report' %}active{% endif %}">评价报告</a>
+      {% else %}
+      <a href="{{ url_for('self_eval') }}" class="nav-link {% if request.path == '/self_eval' %}active{% endif %}">我的自评</a>
+      <a href="{{ url_for('view_result') }}" class="nav-link {% if request.path == '/view_result' %}active{% endif %}">主管评分</a>
+      {% endif %}
+      <a href="{{ url_for('logout') }}" class="nav-link nav-logout">退出</a>
+    </div>
+  </nav>
+  {% endif %}
+
+  {% with messages = get_flashed_messages() %}
+  {% if messages %}
+  <div class="flash-messages">
+    {% for msg in messages %}
+    <div class="flash-msg">{{ msg }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% endwith %}
+
+  {% block content %}{% endblock %}
+</div>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

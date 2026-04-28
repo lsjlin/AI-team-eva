@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}我的自评 - {{ user.name }}{% endblock %}
+{% block content %}
+<div class="eval-header">
+  <h2>{{ user.name }} 的自评</h2>
+  <span class="role-badge" style="background:{{ role_color[user.role] }}15;color:{{ role_color[user.role] }}">{% if user.role == 'backend' %}后端开发岗{% elif user.role == 'frontend' %}前端开发岗{% else %}产品岗{% endif %}</span>
+</div>
+
+<div class="card">
+  <div class="card-title">通用基础维度（40分）</div>
+  {% for c in criteria.common %}
+  <div class="eval-dimension" data-dim="{{ c.id }}" data-max="{{ c.max }}">
+    <div class="score-row">
+      <span class="score-label">{{ c.name }} <span class="weight">{{ c.weight }}</span></span>
+      <input type="range" class="score-slider" min="0" max="{{ c.max }}"
+             value="{{ evaluations.get(c.id, {}).get('score', 0) }}"
+             data-dim="{{ c.id }}" data-type="self" data-user="{{ user.id }}"
+             oninput="onSliderChange(this)">
+      <span class="score-value" id="sv-self-{{ c.id }}">{{ evaluations.get(c.id, {}).get('score', 0) }}</span>
+    </div>
+    <div class="criteria-box">
+      <div class="criteria-toggle" onclick="toggleCriteria(this)">评分标准 ▼</div>
+      <div class="criteria-body">
+        {% for l in c.levels %}
+        <div class="criteria-item"><strong>{{ l.label }}</strong> <span class="range">{{ l.range }}</span>：{{ l.desc }}</div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="form-group" style="margin-top:8px">
+      <label class="form-label">自评说明</label>
+      <textarea class="self-eval" data-dim="{{ c.id }}" data-type="self-comment">{{ evaluations.get(c.id, {}).get('comment', '') }}</textarea>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card">
+  <div class="card-title">{% if user.role == 'backend' %}后端开发岗{% elif user.role == 'frontend' %}前端开发岗{% else %}产品岗{% endif %}专项维度（60分）</div>
+  {% for c in role_criteria %}
+  <div class="eval-dimension" data-dim="{{ c.id }}" data-max="{{ c.max }}">
+    <div class="score-row">
+      <span class="score-label">{{ c.name }} <span class="weight">{{ c.weight }}</span></span>
+      <input type="range" class="score-slider" min="0" max="{{ c.max }}"
+             value="{{ evaluations.get(c.id, {}).get('score', 0) }}"
+             data-dim="{{ c.id }}" data-type="self" data-user="{{ user.id }}"
+             oninput="onSliderChange(this)">
+      <span class="score-value" id="sv-self-{{ c.id }}">{{ evaluations.get(c.id, {}).get('score', 0) }}</span>
+    </div>
+    <div class="criteria-box">
+      <div class="criteria-toggle" onclick="toggleCriteria(this)">评分标准 ▼</div>
+      <div class="criteria-body">
+        {% for l in c.levels %}
+        <div class="criteria-item"><strong>{{ l.label }}</strong> <span class="range">{{ l.range }}</span>：{{ l.desc }}</div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="form-group" style="margin-top:8px">
+      <label class="form-label">自评说明</label>
+      <textarea class="self-eval" data-dim="{{ c.id }}" data-type="self-comment">{{ evaluations.get(c.id, {}).get('comment', '') }}</textarea>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="summary">
+  <div class="summary-grid">
+    <div class="summary-item"><div class="s-label">通用维度</div><div class="s-value {{ level.cls }}" id="sum-common">{{ totals.common }}</div></div>
+    <div class="summary-item"><div class="s-label">岗位专项</div><div class="s-value {{ level.cls }}" id="sum-role">{{ totals.role }}</div></div>
+    <div class="summary-item"><div class="s-label">自评总分</div><div class="s-value {{ level.cls }}" id="sum-total">{{ totals.total }}</div></div>
+    <div class="summary-item"><div class="s-label">自评等级</div><div id="sum-level"><span class="level-badge {{ level.cls }}">{{ level.label }}</span></div></div>
+  </div>
+</div>
+
+<div class="btn-group">
+  <button class="btn btn-primary" onclick="saveEvaluation('self', {{ user.id }})">保存自评</button>
+</div>
+{% endblock %}

@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}主管评分结果 - {{ user.name }}{% endblock %}
+{% block content %}
+<div class="eval-header">
+  <h2>主管对我的评分</h2>
+  <span class="role-badge" style="background:{{ role_color[user.role] }}15;color:{{ role_color[user.role] }}">{{ role_map[user.role] }}</span>
+</div>
+
+{% if not has_mgr_eval %}
+<div class="card" style="text-align:center;padding:40px">
+  <p style="color:var(--gray-400);font-size:1rem">主管尚未完成评分，请等待主管评分后查看</p>
+</div>
+{% else %}
+
+<!-- Summary comparison -->
+<div class="summary">
+  <div class="summary-grid">
+    <div class="summary-item">
+      <div class="s-label">自评总分</div>
+      <div class="s-value {{ self_level.cls }}">{{ self_totals.total }}分</div>
+      <span class="level-badge {{ self_level.cls }}" style="font-size:.7rem">{{ self_level.label }}</span>
+    </div>
+    <div class="summary-item">
+      <div class="s-label">主管评分</div>
+      <div class="s-value {{ mgr_level.cls }}">{{ mgr_totals.total }}分</div>
+      <span class="level-badge {{ mgr_level.cls }}" style="font-size:.7rem">{{ mgr_level.label }}</span>
+    </div>
+    <div class="summary-item">
+      <div class="s-label">通用维度(主管)</div>
+      <div class="s-value {{ mgr_level.cls }}">{{ mgr_totals.common }}分</div>
+    </div>
+    <div class="summary-item">
+      <div class="s-label">岗位专项(主管)</div>
+      <div class="s-value {{ mgr_level.cls }}">{{ mgr_totals.role }}分</div>
+    </div>
+  </div>
+</div>
+
+<!-- Detail table -->
+<div class="card">
+  <div class="card-title">评分详情对比</div>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>评价维度</th>
+        <th>满分</th>
+        <th>自评</th>
+        <th>主管</th>
+        <th>差异</th>
+        <th>主管评语</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for c in criteria.common %}
+      {% set sv = self_evaluations.get(c.id, {}).get('score', 0) %}
+      {% set mv = manager_evaluations.get(c.id, {}).get('score', 0) %}
+      {% set mc = manager_evaluations.get(c.id, {}).get('comment', '') %}
+      {% set diff = mv - sv %}
+      <tr>
+        <td>{{ c.name }}</td>
+        <td>{{ c.max }}</td>
+        <td>{{ sv }}</td>
+        <td class="mgr-score">{{ mv }}</td>
+        <td class="{% if diff > 0 %}diff-pos{% elif diff < 0 %}diff-neg{% else %}diff-zero{% endif %}">
+          {% if diff > 0 %}+{{ diff }}{% elif diff == 0 %}—{% else %}{{ diff }}{% endif %}
+        </td>
+        <td style="color:var(--primary);font-size:.8125rem">{{ mc }}</td>
+      </tr>
+    {% endfor %}
+    {% for c in role_criteria %}
+      {% set sv = self_evaluations.get(c.id, {}).get('score', 0) %}
+      {% set mv = manager_evaluations.get(c.id, {}).get('score', 0) %}
+      {% set mc = manager_evaluations.get(c.id, {}).get('comment', '') %}
+      {% set diff = mv - sv %}
+      <tr>
+        <td>{{ c.name }}</td>
+        <td>{{ c.max }}</td>
+        <td>{{ sv }}</td>
+        <td class="mgr-score">{{ mv }}</td>
+        <td class="{% if diff > 0 %}diff-pos{% elif diff < 0 %}diff-neg{% else %}diff-zero{% endif %}">
+          {% if diff > 0 %}+{{ diff }}{% elif diff == 0 %}—{% else %}{{ diff }}{% endif %}
+        </td>
+        <td style="color:var(--primary);font-size:.8125rem">{{ mc }}</td>
+      </tr>
+    {% endfor %}
+      <tr class="total-row">
+        <td>合计</td>
+        <td>100</td>
+        <td>{{ self_totals.total }}</td>
+        <td class="mgr-score">{{ mgr_totals.total }}</td>
+        <td class="{% if mgr_totals.total - self_totals.total > 0 %}diff-pos{% elif mgr_totals.total - self_totals.total < 0 %}diff-neg{% else %}diff-zero{% endif %}">
+          {% if mgr_totals.total - self_totals.total > 0 %}+{{ mgr_totals.total - self_totals.total }}{% elif mgr_totals.total == self_totals.total %}—{% else %}{{ mgr_totals.total - self_totals.total }}{% endif %}
+        </td>
+        <td></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- Criteria reference -->
+<div class="card">
+  <div class="card-title">评分标准参考</div>
+  {% for c in criteria.common %}
+  <div class="criteria-box">
+    <div class="criteria-toggle" onclick="toggleCriteria(this)">{{ c.name }} 评分标准 ▼</div>
+    <div class="criteria-body">
+      {% for l in c.levels %}
+      <div class="criteria-item"><strong>{{ l.label }}</strong> <span class="range">{{ l.range }}</span>：{{ l.desc }}</div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+  {% for c in role_criteria %}
+  <div class="criteria-box">
+    <div class="criteria-toggle" onclick="toggleCriteria(this)">{{ c.name }} 评分标准 ▼</div>
+    <div class="criteria-body">
+      {% for l in c.levels %}
+      <div class="criteria-item"><strong>{{ l.label }}</strong> <span class="range">{{ l.range }}</span>：{{ l.desc }}</div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}登录 - AI应用能力评价系统{% endblock %}
+{% block content %}
+<div class="login-container">
+  <div class="login-card">
+    <h1 class="login-title">AI应用能力评价系统</h1>
+    <p class="login-subtitle">通用基础维度(40分) + 岗位专项维度(60分) · 双轨评价</p>
+    <form method="POST" class="login-form">
+      <div class="form-group">
+        <label class="form-label">账号</label>
+        <input class="form-input" name="username" placeholder="输入账号" required autofocus>
+      </div>
+      <div class="form-group">
+        <label class="form-label">密码</label>
+        <input class="form-input" name="password" type="password" placeholder="输入密码" required>
+      </div>
+      <button class="btn btn-primary btn-block" type="submit">登录</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
